@@ -1,0 +1,35 @@
+%% ============================================================
+%%  选课系统 · HTTP 请求管道与中间件拦截（设计报告 第 7 章 新增）
+%%  对应：D2 表 44 用户接口约定 / 表 46 内部调用契约 / 第 8 章授权
+%%  要点：请求按 app.use 注册顺序穿过五个中间件，再由路由入口统一鉴权
+%% ============================================================
+
+flowchart TB
+    REQ(["HTTP 请求<br/>GET / POST"])
+
+    MW["中间件链（app.use 注册顺序）<br/>① express.urlencoded / express.json 解析请求体<br/>② express.static 命中 public/ 即返回<br/>③ express-session 按 SESSION_SECRET 还原会话<br/>④ attachUser 注入 req.user 与 res.locals，取并清空 flash<br/>⑤ dbStatus 注入连接徽标状态（读缓存，不在请求路径查库）"]
+
+    REQ --> MW
+    MW --> R{"路由匹配<br/>7 个路由模块"}
+
+    R -- "/health" --> H["健康检查<br/>真实执行 SELECT 1<br/>返回 ok / dbOk / dbMs / history"]
+
+    R -- "业务路由" --> G{"requireLogin + requireRole<br/>（第 8 章，每个路由模块入口统一挂载）"}
+
+    G -- "拒绝" --> D["拒绝分支<br/>· 未登录 + Accept 含 json → 401 JSON（压测脚本）<br/>· 未登录 + 浏览器 → 302 跳登录 + flash<br/>· 角色不符 → 403 错误页（教师取他人课程亦 403）"]
+
+    G -- "放行" --> C["控制器<br/>读请求 → 校验参数 → 调用服务 → 选模板"]
+    C --> SVC["服务层：业务规则 + 事务<br/>统一返回 { ok, code, message, data }"]
+    SVC --> DAL["数据访问层：参数化 SQL"]
+    DAL --> DB[("SQLite /<br/>PostgreSQL")]
+
+    C --> O["响应分支<br/>· 写操作成功 → 302 重定向（PRG）+ flash 成功提示<br/>· 参数校验失败 → 400 重渲染表单，保留已填内容<br/>· GET 成功 → 200 渲染 EJS 模板<br/>· 任何分支出错 → 统一错误处理：4xx 原样显示中文<br/>　message，5xx 只给错误号，堆栈写日志"]
+
+    classDef mw fill:#eef3fb,stroke:#4a6fa5,stroke-width:1px,color:#1f2937
+    classDef dec fill:#fdf0e3,stroke:#b5762f,stroke-width:1px,color:#1f2937
+    classDef deny fill:#fdeaea,stroke:#b54848,stroke-width:1px,color:#1f2937
+    classDef ok fill:#e8f1e4,stroke:#5a8a4a,stroke-width:1px,color:#1f2937
+    class MW,H,C,SVC,DAL mw
+    class R,G dec
+    class D deny
+    class O,DB ok

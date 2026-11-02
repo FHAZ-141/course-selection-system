@@ -1,0 +1,51 @@
+%% ============================================================
+%%  选课系统 · 并发选课 10 抢 3 的事务时序与结果分布（测试报告 6 章 新增）
+%%  对应：D3 表 60 性能指标 / 表 61 并发选课分布
+%%  要点：加行锁前超卖一倍；加锁后 3/3/4 稳定，PG 连跑 3 轮一致
+%% ============================================================
+
+sequenceDiagram
+    autonumber
+    participant S as 10 名学生
+    participant H as HTTP 层<br/>POST /enrollments
+    participant E as EnrollmentService.enroll
+    participant W as WindowService
+    participant C as ConflictService
+    participant D as Database（容量 3）
+
+    Note over S,D: 前置：课程容量 3，已选 0，窗口开放，10 人同时提交
+
+    par 10 个请求并发到达
+        S->>H: 10 × POST /enrollments
+    end
+
+    H->>E: 逐个进入服务层
+
+    rect rgb(238,243,251)
+        Note over E,D: 事务区间（同一时刻只允许一个写事务持有名额判定）
+        E->>W: ① 校验窗口开放
+        W-->>E: 开放
+        E->>D: ② 查课程状态与容量
+        D-->>E: status=open, capacity=3
+        E->>D: ③ 查本人是否已选/已候补
+        D-->>E: 无记录
+        E->>C: ④ 时间冲突判定
+        C-->>E: 无冲突
+        E->>D: ⑤ 实时计数 countEnrolled
+        alt 已选 < 容量
+            E->>D: INSERT enrolled（占名额）
+            D-->>E: ok
+        else 已选 = 容量 且 候补未满
+            E->>D: INSERT waiting（加入候补队列）
+            D-->>E: ok
+        else 已选 = 容量 且 候补已满
+            E-->>H: fail WAITLIST_FULL（名额与候补队列均已满）
+            Note over E: R2：候补队列上限 = 课程容量
+        end
+        Note over D: COMMIT 释放锁
+    end
+
+    E-->>H: { ok, code, message, data }
+    H-->>S: 302 PRG + flash 提示
+
+    Note over S,D: 结果：3 选中 / 3 候补 / 4 拒绝<br/>加行锁前曾出现 6 选中（超卖一倍），4 候补、0 拒绝<br/>加 SELECT … FOR UPDATE 后恢复 3/3/4，PostgreSQL 连跑 3 轮一致

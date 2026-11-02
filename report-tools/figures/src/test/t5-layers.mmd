@@ -1,0 +1,54 @@
+%% ============================================================
+%%  选课系统 · 自动化测试分层与断言构成（测试报告 5.2/5.3/5.4 节 新增）
+%%  对应：D3 表 10 单元 / 表 11 集成 / 5.4 系统测试 8 组
+%%  要点：118 项断言 = 冒烟 77 + 并发 15 + 单元 26
+%% ============================================================
+
+flowchart TB
+    TOP["系统测试（冒烟）77 项<br/>test/smoke.sh · HTTP 全流程 · 临时库隔离"]
+    MID["集成测试 15 项<br/>test/stress-test.js · 真实事务 · 3 场景各 5 断言"]
+    BOT["单元测试 26 项<br/>test/conflict-test.js · 纯函数 · 无 IO"]
+
+    TOP --> MID --> BOT
+
+    subgraph SMOKE["冒烟 8 组（77 项）"]
+        direction LR
+        S1["1 基础与鉴权 9"]
+        S2["2 课程查询 11"]
+        S3["3 选课与退课 10"]
+        S4["4 公告通知 8"]
+        S5["5 管理后台 18"]
+        S6["6 教师端 11"]
+        S7["7 权限隔离 4"]
+        S8["8 错误处理与登出 3"]
+    end
+
+    subgraph INTEG["集成 3 场景（15 项）"]
+        direction LR
+        I1["并发选课不超卖<br/>3 选中 / 3 候补 / 4 拒绝"]
+        I2["退课触发补位<br/>周雨桐自动补位，候补 3→2"]
+        I3["窗口关闭后行为<br/>选课拒绝 · 退课仍成功<br/>补位仍发生（吴梓涵）"]
+    end
+
+    subgraph UNIT["单元 4 组（26 项）"]
+        direction LR
+        U1["节次边界 7"]
+        U2["星期与单双周 8"]
+        U3["周次区间 6"]
+        U4["三条件组合与<br/>函数级 5"]
+    end
+
+    TOTAL["断言合计 118 项 · 全部通过<br/>12/12 功能需求实现<br/>未关闭缺陷 0"]
+    TOP -.-> SMOKE
+    MID -.-> INTEG
+    BOT -.-> UNIT
+    SMOKE --> TOTAL
+    INTEG --> TOTAL
+    UNIT --> TOTAL
+
+    classDef top fill:#eef3fb,stroke:#4a6fa5,stroke-width:1px,color:#1f2937
+    classDef grp fill:#f4f4f5,stroke:#71717a,stroke-width:1px,color:#1f2937
+    classDef tot fill:#e8f1e4,stroke:#5a8a4a,stroke-width:1px,color:#1f2937
+    class TOP,MID,BOT top
+    class S1,S2,S3,S4,S5,S6,S7,S8,I1,I2,I3,U1,U2,U3,U4 grp
+    class TOTAL tot

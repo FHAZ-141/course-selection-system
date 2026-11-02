@@ -1,0 +1,45 @@
+%% ============================================================
+%%  选课系统 · 教师端类图（设计报告 4.2.1 节 新增）
+%%  对应：D2 表 21 教师端类与接口
+%%  要点：教师端复用选课子系统的支撑类，不重复实现判定逻辑
+%%  注：方法签名用短参数名，避免 CJK 字宽导致文本框溢出
+%% ============================================================
+
+classDiagram
+    direction TB
+
+    class TeacherService {
+        +overview(tid) 概览
+        +listMyCourses(tid) 所授课程
+        +getCourseStudents(tid, cid) 名单与候补
+        +findMyConflicts(tid) 冲突
+    }
+
+    class ConflictService {
+        +timesConflict(a, b) bool
+        +periodsOverlap(a, b) bool
+        +weeksOverlap(a, b) bool
+        +matchWeekType(w, type) bool
+        +findTeacherConflicts(times) 冲突对
+    }
+
+    class ClassTimeService {
+        +loadTeacherTimes(tid) 排课
+        +loadCourseTimes(cids) 批量排课
+    }
+
+    class EnrollmentService {
+        +listCourseRoster(cid) 名单
+        +listWaitlist(cid) 候补队列
+    }
+
+    class requireRole {
+        <<middleware>>
+        +teacher 角色拦截
+        +403 或登录
+    }
+
+    requireRole ..> TeacherService : 拦截后进入
+    TeacherService --> ConflictService : findMyConflicts
+    TeacherService --> ClassTimeService : 批量读排课
+    TeacherService --> EnrollmentService : 名单与候补

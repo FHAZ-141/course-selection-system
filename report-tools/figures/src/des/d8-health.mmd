@@ -1,0 +1,39 @@
+%% ============================================================
+%%  选课系统 · 健康探测与连接池保活流程（设计报告 9.2 节 新增）
+%%  对应：D2 表 49 故障预防与补救 / §9.3 系统维护设计
+%%  要点：15 s 后台探活 + 5 s 前端轮询；ok 与 dbOk 分离
+%% ============================================================
+
+flowchart TB
+    START(["进程启动"]) --> INIT["db.initSchema() 幂等建表<br/>user 表为空时调用 seed.js 写入演示数据"]
+    INIT --> LISTEN["app.listen(PORT)<br/>dbStatus.start() 注册后台定时器"]
+    LISTEN --> T15["setInterval 15 s<br/>timer.unref() 不阻止进程退出"]
+
+    T15 --> PROBE["probe()：真实执行 SELECT 1 并计时"]
+    PROBE --> RES{"探测结果"}
+
+    RES -- "成功" --> OK1["state.ok = true<br/>ms = 本次耗时<br/>history 保留最近 5 次"]
+    RES -- "失败" --> FAIL["state.ok = false<br/>记录 error<br/>不抛异常、不中断服务"]
+    RES -- "已有 in-flight" --> REUSE["复用同一 Promise<br/>不发起并发探测"]
+
+    OK1 --> CACHE["写入内存缓存<br/>请求渲染时直接读取"]
+    FAIL --> CACHE
+    REUSE --> CACHE
+
+    CACHE --> BADGE["页面顶部连接质量徽标<br/>绿：已连接 / 黄：高延迟 / 红：云端离线"]
+    BADGE --> FE["前端每 5 s 请求 /health<br/>标签页隐藏时暂停轮询"]
+    FE --> WAKE{"是否休眠唤醒"}
+    WAKE -- "是" --> COLD["Render 冷启动 30~60 s<br/>徽标先显示“检测中”"]
+    COLD --> RECOVER["唤醒后探活成功<br/>徽标转绿"]
+    WAKE -- "否" --> FE
+
+    CACHE -. "契约" .-> HEALTH["GET /health 字段语义<br/>ok 仅代表进程存活；dbOk 才是 SELECT 1 的真实结果；dbMs 为本次耗时。<br/>两者分离是为了避免 Neon 唤醒抖动被平台误判为不健康而触发重启。"]
+
+    classDef step fill:#eef3fb,stroke:#4a6fa5,stroke-width:1px,color:#1f2937
+    classDef dec fill:#fdf0e3,stroke:#b5762f,stroke-width:1px,color:#1f2937
+    classDef bad fill:#fdeaea,stroke:#b54848,stroke-width:1px,color:#1f2937
+    classDef good fill:#e8f1e4,stroke:#5a8a4a,stroke-width:1px,color:#1f2937
+    class INIT,LISTEN,T15,PROBE,CACHE,BADGE,FE,COLD step
+    class RES,WAKE dec
+    class FAIL bad
+    class OK1,REUSE,RECOVER,HEALTH,START good

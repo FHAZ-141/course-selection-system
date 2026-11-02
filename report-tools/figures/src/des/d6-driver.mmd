@@ -1,0 +1,58 @@
+%% ============================================================
+%%  选课系统 · 双驱动分发与事务抽象（设计报告 6.3 节 新增）
+%%  对应：D2 表 43 驱动与连接
+%%  要点：同一套服务层代码，启动时按环境变量选定驱动实现
+%% ============================================================
+
+flowchart TB
+    ENV{"启动时判定<br/>config.db.driver"}
+    ENV -- "DATABASE_URL 有值<br/>或 DB_DRIVER=pg" --> PGM["require('./pg')<br/>异步驱动"]
+    ENV -- "无 DATABASE_URL<br/>默认" --> SQM["require('./sqlite')<br/>同步驱动"]
+    ENV -. "DB_DRIVER=sqlite<br/>强制回退（回归测试用）" .-> SQM
+
+    subgraph API["统一对外接口（两个驱动完全一致）"]
+        direction LR
+        A1["run(sql, params)"]
+        A2["get(sql, params)"]
+        A3["all(sql, params)"]
+        A4["transaction(fn)"]
+        A5["exec(sql)"]
+        A6["initSchema()"]
+        A7["close()"]
+    end
+
+    PGM --> API
+    SQM --> API
+    API --> SVC["服务层业务代码<br/>不感知底层驱动"]
+
+    subgraph PGIMPL["PostgreSQL 实现"]
+        direction TB
+        P1["pg Pool<br/>PG_POOL_MAX=10<br/>Neon TLS 连接串"]
+        P2["BEGIN<br/>SELECT … FROM course WHERE id=$1 FOR UPDATE<br/>COMMIT / ROLLBACK"]
+        P3["参数原样传递<br/>$1 $2 占位符"]
+        P1 --> P2 --> P3
+    end
+
+    subgraph SQIMPL["SQLite 实现"]
+        direction TB
+        S1["node-sqlite3-wasm<br/>单文件单连接串行"]
+        S2["BEGIN IMMEDIATE<br/>事务开始即取写锁<br/>COMMIT / ROLLBACK"]
+        S3["normalizeParams<br/>驱动只接受数组/对象参数"]
+        S1 --> S2 --> S3
+    end
+
+    PGM -.-> PGIMPL
+    SQM -.-> SQIMPL
+
+    DIFF["关键差异（表 43）<br/>· 事务模式：行锁 vs 库锁<br/>· 参数绑定：位置占位符 vs 数组对象<br/>· 自愈：连接重试 vs 启动清理残留锁"]
+    P2 -.-> DIFF
+    S2 -.-> DIFF
+
+    classDef decision fill:#fdf0e3,stroke:#b5762f,stroke-width:1px,color:#1f2937
+    classDef api fill:#eef3fb,stroke:#4a6fa5,stroke-width:1px,color:#1f2937
+    classDef impl fill:#e8f1e4,stroke:#5a8a4a,stroke-width:1px,color:#1f2937
+    classDef note fill:#fdeaea,stroke:#b54848,stroke-width:1px,color:#1f2937
+    class ENV decision
+    class A1,A2,A3,A4,A5,A6,A7,SVC api
+    class PGM,SQM,P1,P2,P3,S1,S2,S3 impl
+    class DIFF note

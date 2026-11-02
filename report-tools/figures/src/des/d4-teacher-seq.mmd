@@ -1,0 +1,37 @@
+%% ============================================================
+%%  选课系统 · 教师端请求时序图（设计报告 4.2.3 节 新增）
+%%  对应：D2 表 22 教师端请求步骤
+%%  要点：只读查询链路；teacher_id 内嵌查询条件实现越权隔离
+%% ============================================================
+
+sequenceDiagram
+    autonumber
+    actor T as 教师
+    participant M as 中间件<br/>auth.js
+    participant R as 路由<br/>teacher.js
+    participant S as TeacherService
+    participant C as ConflictService
+    participant D as Database
+
+    T->>M: GET /teacher/conflicts
+    M->>M: 还原会话 → 注入 req.user
+    M->>M: requireRole("teacher")
+    alt 非教师或未登录
+        M-->>T: 403 错误页 / 302 登录页
+    else 角色通过
+        M->>R: 放行
+        R->>R: 从 req.user 取 teacherId<br/>（不读请求参数）
+        R->>S: findMyConflicts(teacherId)
+        S->>D: 查所授课程<br/>WHERE teacher_id=? AND status='open'
+        D-->>S: 所授课程列表
+        S->>D: 批量读排课<br/>WHERE course_id IN (…)
+        D-->>S: 排课集合（按课程分组）
+        S->>C: findTeacherConflicts(课程 × 排课)
+        C->>C: 两两比较：星期同<br/>&& 节次重叠 && 周次有交集
+        C-->>S: 冲突对与撞车时段
+        S-->>R: 冲突结果
+        R-->>T: 渲染 EJS 页面<br/>无冲突时显示判定口径
+    end
+
+    Note over M,D: 全程只读，不开启写事务
+    Note right of R: teacher_id 来自会话而非 URL，<br/>越权访问他人课程返回 403

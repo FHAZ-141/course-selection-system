@@ -1,0 +1,53 @@
+%% ============================================================
+%%  选课系统 · 子系统与功能模块依赖关系图（设计报告 2.3/2.4 节 新增）
+%%  对应：D2 表 8 子系统清单 / 表 9 功能模块清单
+%%  要点：S1~S4 四个子系统，M-00~M-11 十二个模块，箭头表示调用依赖
+%% ============================================================
+
+flowchart TB
+    subgraph S1["S1 认证与访问控制"]
+        M00["M-00 登录与鉴权<br/>PasswordUtil<br/>middleware/auth.js"]
+    end
+
+    subgraph S2["S2 选课与候补"]
+        direction LR
+        M01["M-01 课程查询<br/>CourseService"]
+        M02["M-02 选课<br/>EnrollmentService.enroll"]
+        M03["M-03 退课<br/>EnrollmentService.drop"]
+        M04["M-04 人数限制<br/>countEnrolled"]
+        M05["M-05 时间冲突检查<br/>ConflictService"]
+        M06["M-06 选课结果查询<br/>listMyEnrollments"]
+        M07["M-07 候补队列与补位<br/>promoteNext"]
+        M09["M-09 选课窗口配置<br/>WindowService"]
+    end
+
+    subgraph S3["S3 教学管理端"]
+        M11["M-11 教师端<br/>TeacherService"]
+    end
+
+    subgraph S4["S4 运营管理端"]
+        direction LR
+        M08["M-08 公告通知<br/>AnnouncementService"]
+        M10["M-10 并发压测脚本<br/>test/stress-test.js"]
+    end
+
+    M02 --> M04
+    M02 --> M05
+    M02 --> M09
+    M03 --> M07
+    M02 --> M07
+    M07 --> M05
+    M11 --> M05
+    M11 --> M01
+    M10 -. "复用同一套判定与事务" .-> M02
+    M00 -. "全部路由入口统一挂载<br/>requireLogin + requireRole" .-> M01
+    M00 -.-> M02
+
+    classDef s1 fill:#f3e8f7,stroke:#8a4a9e,stroke-width:1px,color:#1f2937
+    classDef s2 fill:#eef3fb,stroke:#4a6fa5,stroke-width:1px,color:#1f2937
+    classDef s3 fill:#fdf0e3,stroke:#b5762f,stroke-width:1px,color:#1f2937
+    classDef s4 fill:#e8f1e4,stroke:#5a8a4a,stroke-width:1px,color:#1f2937
+    class M00 s1
+    class M01,M02,M03,M04,M05,M06,M07,M09 s2
+    class M11 s3
+    class M08,M10 s4

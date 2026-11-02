@@ -18,9 +18,19 @@
 *.ico  binary
 *.svg  text
 *.pdf  binary
+*.doc  binary
+*.docx binary
+*.xls  binary
+*.xlsx binary
+*.ppt  binary
+*.pptx binary
 *.woff binary
 *.woff2 binary
 *.ttf  binary
 
 # 语言统计时排除
 docs/**/*.pdf linguist-documentation
+docs/**/*.docx linguist-documentation
+课程报告/** linguist-documentation
+report-tools/lib/mermaid.min.js linguist-vendored
+*.min.js binary

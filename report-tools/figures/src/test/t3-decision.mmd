@@ -1,0 +1,40 @@
+%% ============================================================
+%%  选课系统 · 时间冲突判定决策树（测试报告 5.2 节 新增）
+%%  对应：D3 表 10 单元测试 4 组 7/8/6/5 = 26 项
+%%  要点：三条件必须同时满足才判为冲突，任一不满足即放行
+%% ============================================================
+
+flowchart TB
+    A(["两条排课记录<br/>timesConflict(a, b)"]) --> D1{"同一天吗？<br/>day_of_week 相同"}
+    D1 -- "不同" --> N1["不冲突<br/>（【星期】组 2 项）"]
+    D1 -- "相同" --> D2{"节次区间有重叠吗？<br/>periodsOverlap"}
+
+    D2 -- "不重叠" --> N2["不冲突<br/>相邻节次不算重叠<br/>（【节次重叠】组 7 项）"]
+    D2 -- "重叠" --> D3{"周次集合有交集吗？<br/>weeksOverlap + matchWeekType"}
+
+    D3 -- "无交集" --> N3["不冲突<br/>（【周次区间】组 6 项）<br/>单周 vs 双周无共同周"]
+    D3 -- "有交集" --> Y["判定为冲突<br/>（【三条件组合】组 3 + 4 项）"]
+
+    subgraph CASES["等价类覆盖（表 10）"]
+        direction LR
+        G1["节次边界 7 项<br/>相同 / 相邻不算 / 部分重叠<br/>包含 / 首尾相接"]
+        G2["星期与单双周 8 项<br/>不同星期 / 单双错开<br/>单周·每周 / 双周·每周"]
+        G3["周次区间 6 项<br/>不相交 / 部分相交<br/>首尾相接 / 单双周无共同周"]
+        G4["三条件组合 5 项<br/>全满足 → 冲突<br/>periodsOverlap / weeksOverlap 直调"]
+    end
+
+    N2 -.-> G1
+    N1 -.-> G2
+    N3 -.-> G3
+    Y -.-> G4
+
+    TOT["合计 26 项断言<br/>node test/conflict-test.js<br/>26/26 通过"]
+
+    classDef dec fill:#fdf0e3,stroke:#b5762f,stroke-width:1px,color:#1f2937
+    classDef no fill:#e8f1e4,stroke:#5a8a4a,stroke-width:1px,color:#1f2937
+    classDef yes fill:#fdeaea,stroke:#b54848,stroke-width:1px,color:#1f2937
+    classDef grp fill:#eef3fb,stroke:#4a6fa5,stroke-width:1px,color:#1f2937
+    class D1,D2,D3 dec
+    class N1,N2,N3 no
+    class Y yes
+    class G1,G2,G3,G4,TOT grp

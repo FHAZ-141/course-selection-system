@@ -1,0 +1,43 @@
+%% ============================================================
+%%  选课系统 · 界面导航与站点地图（设计报告 第 5 章 新增）
+%%  对应：D2 §5.1~§5.18 共 18 个界面小节
+%%  要点：三类角色可到达的页面与层级；括号内为页面小节号
+%% ============================================================
+
+flowchart TD
+    LOGIN["登录页 5.1<br/>/login"] --> LOGOUT["退出登录 5.2<br/>/logout"]
+    LOGIN --> HOME["首页 5.3<br/>/<br/>（按角色呈现不同统计卡）"]
+
+    HOME --> SR["学生视图"]
+    HOME --> TR["教师视图"]
+    HOME --> AR["管理员视图"]
+
+    SR --> S1["课程查询 5.4<br/>/courses"]
+    S1 --> S1a["课程详情 5.5<br/>/courses/:id"]
+    SR --> S2["我的选课 5.6<br/>/enrollments/my"]
+    SR --> S3["公告列表 5.7<br/>/announcements"]
+    S3 --> S3a["公告详情 5.8<br/>/announcements/:id"]
+
+    TR --> T1["教师端首页 5.9<br/>/teacher"]
+    TR --> T2["我的课程 5.10<br/>/teacher/courses"]
+    T2 --> T2a["选课名单 5.11<br/>/teacher/courses/:id/students"]
+    TR --> T3["授课冲突 5.12<br/>/teacher/conflicts"]
+    TR --> S1
+    TR --> S3
+
+    AR --> A0["后台概览 5.13<br/>/admin"]
+    A0 --> A1["课程管理 5.14<br/>/admin/courses"]
+    A1 --> A1a["课程表单 5.15<br/>/admin/courses/new · /:id/edit"]
+    A1 --> A1b["课程选课名单<br/>/admin/courses/:id/enrollments"]
+    A0 --> A2["选课窗口 5.16<br/>/admin/semester"]
+    A0 --> A3["公告管理 5.17<br/>/admin/announcements"]
+    A0 --> A4["选课统计 5.18<br/>/admin/enrollments"]
+    AR --> S1
+    AR --> S3
+
+    classDef role fill:#e8f1e4,stroke:#5a8a4a,stroke-width:1px,color:#1f2937
+    classDef page fill:#eef3fb,stroke:#4a6fa5,stroke-width:1px,color:#1f2937
+    classDef shared fill:#f4f4f5,stroke:#71717a,stroke-width:1px,color:#1f2937
+    class SR,TR,AR role
+    class LOGIN,HOME,S1,S1a,S2,S3,S3a,T1,T2,T2a,T3,A0,A1,A1a,A1b,A2,A3,A4 page
+    class LOGOUT shared

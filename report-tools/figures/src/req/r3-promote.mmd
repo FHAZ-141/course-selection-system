@@ -1,0 +1,30 @@
+%% ============================================================
+%%  选课系统 · 候补补位决策流程图（需求报告 5.9 节 新增）
+%%  对应：D1 §5.9 FR-07
+%%  要点：遇冲突跳过该生但保留其队列位置；全员冲突时名额留空
+%% ============================================================
+
+flowchart TB
+    START(["学生提交退课"]) --> FREE["释放名额<br/>status: enrolled → dropped"]
+    FREE --> CHECK{"候补队列<br/>是否非空"}
+    CHECK -- "空" --> EMPTY["名额留空<br/>结束"]
+    CHECK -- "非空" --> HEAD["按 waitlist_joined_at 升序<br/>（同刻按 id）取队首候选"]
+    HEAD --> CONF{"该生已选课程<br/>与本课程时间冲突？"}
+    CONF -- "冲突" --> SKIP["跳过该生<br/>保留其队列位置"] --> MORE{"队列中<br/>还有候选？"}
+    CONF -- "无冲突" --> PROMOTE["置为 enrolled<br/>清空 waitlist_joined_at"]
+    PROMOTE --> NOTICE["提示“某某 已自动补位”<br/>候补人数 -1"]
+    NOTICE --> END(["补位终止<br/>（一次退课只补一人）"])
+    MORE -- "有" --> NEXT["指针下移<br/>取下一候选"] --> CONF
+    MORE -- "无（全员冲突）" --> EMPTY
+
+    NOTE["注：补位不判断选课窗口；<br/>退课后重新选课须刷新时间戳排到队尾，不允许插队"]
+    MORE -.-> NOTE
+
+    classDef step fill:#eef3fb,stroke:#4a6fa5,stroke-width:1px,color:#1f2937
+    classDef dec fill:#fdf0e3,stroke:#b5762f,stroke-width:1px,color:#1f2937
+    classDef warn fill:#fdeaea,stroke:#b54848,stroke-width:1px,color:#1f2937
+    classDef terminal fill:#e8f1e4,stroke:#5a8a4a,stroke-width:1px,color:#1f2937
+    class FREE,HEAD,PROMOTE,NEXT,NOTICE step
+    class CHECK,CONF,MORE dec
+    class EMPTY,SKIP warn
+    class START,END terminal

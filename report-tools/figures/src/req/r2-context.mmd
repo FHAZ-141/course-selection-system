@@ -1,0 +1,42 @@
+%% ============================================================
+%%  选课系统 · 系统上下文图（需求报告 2.1 节 新增）
+%%  对应：D1 §2.1 角色定义
+%%  说明：C4 Context 视角，界定系统边界与外部实体
+%% ============================================================
+
+flowchart TB
+    subgraph P1["使用者"]
+        direction LR
+        STU["学生 ×40<br/>查询·选课·退课·查结果"]
+        TEA["教师 ×12<br/>看名单·查授课冲突"]
+        ADM["教务管理员 ×1<br/>维护课程·配窗口·发公告"]
+    end
+
+    SYS["高校选课系统<br/>Node.js + Express 单体应用<br/>12 项功能需求 FR-00~FR-11"]
+
+    subgraph P2["外部系统与基础设施"]
+        direction LR
+        PG[("Neon Serverless<br/>PostgreSQL 18<br/>（云端主库）")]
+        SQ[("SQLite WASM<br/>data/course-selection.sqlite<br/>（本地回退库）")]
+        REN["Render Web Service<br/>Linux 容器 · 512 MB<br/>autoDeploy from main"]
+        GH["GitHub 仓库<br/>main 分支"]
+    end
+
+    STU -- "HTTP 表单<br/>学号 + 密码" --> SYS
+    TEA -- "HTTP 表单<br/>工号 + 密码" --> SYS
+    ADM -- "HTTP 表单<br/>管理员账号" --> SYS
+    SYS -- "HTML 页面<br/>flash 提示" --> STU
+    SYS -- "名单 / 冲突报表" --> TEA
+    SYS -- "统计 / 维护表单" --> ADM
+
+    SYS -- "pg 协议 · TLS<br/>SELECT / INSERT / 事务" --> PG
+    SYS -. "无 DATABASE_URL<br/>时回退" .-> SQ
+    SYS -- "部署与运行" --> REN
+    GH -- "push 触发" --> REN
+
+    classDef actor fill:#e8f1e4,stroke:#5a8a4a,stroke-width:1px,color:#1f2937
+    classDef sys fill:#eef3fb,stroke:#4a6fa5,stroke-width:2px,color:#1f2937
+    classDef ext fill:#f4f4f5,stroke:#71717a,stroke-width:1px,color:#1f2937
+    class STU,TEA,ADM actor
+    class SYS sys
+    class PG,SQ,REN,GH ext

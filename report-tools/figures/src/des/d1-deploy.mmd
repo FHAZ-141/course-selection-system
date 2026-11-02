@@ -1,0 +1,57 @@
+%% ============================================================
+%%  选课系统 · 部署结构图（设计报告 2.6 节 新增）
+%%  对应：D2 §2.6 部署结构 / 表 10 部署与配置
+%%  要点：单主机单进程；本地回退 SQLite；Render 免费实例休眠
+%% ============================================================
+
+flowchart TB
+    subgraph CLIENT["客户端环境"]
+        direction LR
+        BR["浏览器<br/>Chrome / Edge<br/>HTML + 表单"]
+        BAT["start.bat<br/>轮询 /health 就绪"]
+    end
+
+    subgraph HOST["运行主机（本地 Windows 或 Render Linux 容器）"]
+        direction TB
+        subgraph PROC["Node.js 单进程 · Express（PORT=3000，可顺延 3001~3010）"]
+            direction LR
+            MW["中间件链<br/>urlencoded / json / static<br/>session / attachUser / dbStatus"]
+            RT["路由层<br/>7 个路由模块"]
+            SV["服务层<br/>8 个业务服务 + 事务"]
+            DAL["数据访问层<br/>driver 分发器"]
+            VW["视图层<br/>EJS 模板"]
+            MW --> RT --> SV --> DAL
+            SV --> VW
+        end
+        subgraph DBL["本地数据"]
+            direction LR
+            SQ[("SQLite 单文件<br/>data/course-selection.sqlite<br/>node-sqlite3-wasm")]
+            ENV["项目根 .env<br/>启动时自动加载"]
+        end
+        ENV -. "无 DATABASE_URL 时选择" .-> DAL
+    end
+
+    subgraph CLOUD["云端依赖"]
+        direction LR
+        PG[("Neon Serverless<br/>PostgreSQL 18<br/>ap-southeast-1 新加坡")]
+        REN["Render Web Service<br/>免费实例 512 MB<br/>空闲 30~60 s 休眠"]
+        GH["GitHub 仓库<br/>main 分支"]
+    end
+
+    BR -- "HTTP 请求" --> MW
+    VW -- "HTML 响应" --> BR
+    BAT -. "GET /health 200 后打开" .-> BR
+    DAL -- "DATABASE_URL 有值<br/>pg 连接池 PG_POOL_MAX=10" --> PG
+    DAL -. "回退" .-> SQ
+    PROC -- "部署单位" --> REN
+    GH -- "push → autoDeploy<br/>约 1~2 分钟生效" --> REN
+    REN -. "首次访问唤醒<br/>冷启动 30~60 s" .-> MW
+
+    classDef client fill:#e8f1e4,stroke:#5a8a4a,stroke-width:1px,color:#1f2937
+    classDef proc fill:#eef3fb,stroke:#4a6fa5,stroke-width:1px,color:#1f2937
+    classDef store fill:#f4f4f5,stroke:#71717a,stroke-width:1px,color:#1f2937
+    classDef cloud fill:#fdf0e3,stroke:#b5762f,stroke-width:1px,color:#1f2937
+    class BR,BAT client
+    class MW,RT,SV,DAL,VW proc
+    class SQ,ENV store
+    class PG,REN,GH cloud

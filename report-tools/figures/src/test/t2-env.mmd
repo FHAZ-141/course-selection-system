@@ -1,0 +1,51 @@
+%% ============================================================
+%%  选课系统 · 测试环境与执行拓扑（测试报告 5.1 节 新增）
+%%  对应：D3 表 8 软件环境 / 表 9 硬件环境
+%%  要点：测试库用 fs.mkdtempSync 建临时 SQLite，跑完自动销毁，不脏演示数据
+%% ============================================================
+
+flowchart TB
+    subgraph LOCAL["本地开发机（Windows 10/11 · x86_64 · 4 核 8 GB · SSD）"]
+        direction LR
+        NODE["Node.js v22.23.3<br/>（报告记录 v24.22.0）"]
+        T1["单元测试<br/>test/conflict-test.js<br/>纯函数，无需服务"]
+        T2["集成/压测<br/>test/stress-test.js<br/>真实事务"]
+        T3["系统冒烟<br/>test/smoke.sh<br/>HTTP 77 项"]
+        TMP[("临时 SQLite<br/>fs.mkdtempSync<br/>DB_FILE 注入<br/>跑完自动删除")]
+        DEMO[("演示库<br/>data/course-selection.sqlite<br/>114 条选课记录")]
+        NODE --> T1
+        NODE --> T2
+        NODE --> T3
+        T2 --> TMP
+        T3 --> TMP
+        T1 -. "不触碰数据库" .-> T1
+        TMP -. "测试后销毁" .-> TMP
+        DEMO -. "冒烟前 seed --reset 恢复基准" .-> T3
+    end
+
+    subgraph ONLINE["线上环境（Render 免费实例 · Linux · 512 MB）"]
+        direction LR
+        WEB["Node.js v22.23.4<br/>deploy 24e40d4<br/>tag v4.0.0"]
+        PGD[("Neon PostgreSQL 18<br/>ap-southeast-1 新加坡<br/>TLS 连接")]
+        WEB --> PGD
+    end
+
+    subgraph CLIENT2["测试执行端"]
+        direction LR
+        CURL["curl + bash<br/>自研脚本，无第三方框架"]
+        BROWSER["Chrome / Edge<br/>人工界面核对"]
+    end
+
+    CURL -- "HTTP" --> T3
+    BROWSER -- "HTTP" --> T3
+    T3 -. "可选跑线上" .-> WEB
+    T2 -. "DB_DRIVER=pg 回归" .-> PGD
+
+    classDef local fill:#eef3fb,stroke:#4a6fa5,stroke-width:1px,color:#1f2937
+    classDef store fill:#f4f4f5,stroke:#71717a,stroke-width:1px,color:#1f2937
+    classDef online fill:#fdf0e3,stroke:#b5762f,stroke-width:1px,color:#1f2937
+    classDef client fill:#e8f1e4,stroke:#5a8a4a,stroke-width:1px,color:#1f2937
+    class NODE,T1,T2,T3 local
+    class TMP,DEMO,PGD store
+    class WEB online
+    class CURL,BROWSER client
