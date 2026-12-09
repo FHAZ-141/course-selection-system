@@ -49,3 +49,8 @@ temp/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 临时工作目录（dump/备份/脚本日志）
+.chk/
+**/.chk/
+

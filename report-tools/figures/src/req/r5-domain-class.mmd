@@ -1,0 +1,103 @@
+%% ============================================================
+%%  选课系统 · UML 2.5 领域概念模型类图
+%%  对应：D1 §2.4 核心业务实体分析（图3）
+%%  规范：完整三栏结构（类名、属性与类型、业务领域操作/方法）
+%% ============================================================
+
+classDiagram
+    direction TB
+
+    class Student {
+        +studentId: String
+        +name: String
+        +department: String
+        +grade: Integer
+        +creditLimit: Float
+        +hasSelected(courseId: String): Boolean
+        +isCreditExceeded(credits: Float): Boolean
+        +enroll(course: Course): EnrollResult
+        +drop(course: Course): Boolean
+        +getMySchedule(): List~ClassTime~
+    }
+
+    class Teacher {
+        +teacherId: String
+        +name: String
+        +title: String
+        +department: String
+        +getTeachingCourses(): List~Course~
+        +checkConflict(): List~ConflictPair~
+        +getRoster(cid: String): List~Student~
+    }
+
+    class Course {
+        +courseId: String
+        +courseCode: String
+        +courseName: String
+        +credits: Float
+        +capacity: Integer
+        +enrolledCount: Integer
+        +waitingCount: Integer
+        +status: CourseStatus
+        +teacherId: String
+        +isFull(): Boolean
+        +isOpen(): Boolean
+        +hasRemainingQuota(): Boolean
+        +incrementEnrolled(): Boolean
+        +decrementEnrolled(): Boolean
+        +getClassTimes(): List~ClassTime~
+    }
+
+    class ClassTime {
+        +timeId: String
+        +courseId: String
+        +dayOfWeek: Integer
+        +startPeriod: Integer
+        +endPeriod: Integer
+        +startWeek: Integer
+        +endWeek: Integer
+        +weekType: WeekType
+        +conflictsWith(other: ClassTime): Boolean
+        +hasTimeOverlap(d: Integer, s: Integer, e: Integer): Boolean
+        +hasWeekOverlap(sw: Integer, ew: Integer, wt: WeekType): Boolean
+    }
+
+    class Enrollment {
+        +enrollmentId: String
+        +studentId: String
+        +courseId: String
+        +status: EnrollStatus
+        +createdAt: DateTime
+        +waitlistPosition: Integer
+        +waitlistJoinedAt: DateTime
+        +promoteToEnrolled(): Boolean
+        +cancel(): Boolean
+        +markAsDropped(): Void
+    }
+
+    class EnrollmentWindow {
+        +windowId: String
+        +semesterId: String
+        +startTime: DateTime
+        +endTime: DateTime
+        +status: WindowStatus
+        +isOpen(now: DateTime): Boolean
+        +openWindow(): Void
+        +closeWindow(): Void
+    }
+
+    class Announcement {
+        +announcementId: String
+        +title: String
+        +content: String
+        +publishTime: DateTime
+        +isPinned: Boolean
+        +publish(): Void
+        +togglePin(): Void
+    }
+
+    Student "1" -- "0..*" Enrollment : 参与选课
+    Course "1" -- "0..*" Enrollment : 归属
+    Teacher "1" -- "0..*" Course : 讲授指导
+    Course "1" -- "1..*" ClassTime : 包含时间片
+    EnrollmentWindow "1" -- "0..*" Course : 约束选课批次

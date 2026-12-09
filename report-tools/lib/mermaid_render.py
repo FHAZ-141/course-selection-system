@@ -15,7 +15,19 @@ import sys
 import tempfile
 from pathlib import Path
 
-CHROME = os.environ.get("CHROME_PATH", "/usr/bin/chromium")
+CHROME = os.environ.get("CHROME_PATH")
+if not CHROME:
+    for cand in [
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        "/usr/bin/chromium",
+        "/usr/bin/google-chrome",
+    ]:
+        if Path(cand).exists():
+            CHROME = cand
+            break
+if not CHROME:
+    CHROME = "/usr/bin/chromium"
 # 仓库自带 mermaid.min.js；换机器/MERMAID_JS 环境变量可覆盖
 MERMAID_JS = os.environ.get(
     "MERMAID_JS",
@@ -55,12 +67,13 @@ def render(mmd_path, out_dir, scale=2):
     src = strip_comments(Path(mmd_path).read_text(encoding='utf-8')).strip()
     work = Path(tempfile.mkdtemp(prefix='mmd-'))
     hp = work / 'd.html'
+    js_uri = Path(MERMAID_JS).resolve().as_uri()
     page = (HTML_TMPL.replace('__SRC__', html.escape(src, quote=False))
-            .replace('__JS__', MERMAID_JS))
+            .replace('file://__JS__', js_uri).replace('__JS__', js_uri))
     hp.write_text(page, encoding='utf-8')
 
     r = run_chrome(['--virtual-time-budget=20000', '--window-size=3200,2600',
-                    '--dump-dom', f'file://{hp.as_posix()}'])
+                    '--dump-dom', hp.resolve().as_uri()])
     dom = r.stdout.decode('utf-8', 'replace')
     if '<svg' not in dom:
         return None, ('NO_SVG', dom[:400])
@@ -90,7 +103,7 @@ def render(mmd_path, out_dir, scale=2):
         pp.unlink()
     run_chrome([f'--force-device-scale-factor={scale}',
                 f'--window-size={int(vw) + pad},{int(vh) + pad}',
-                f'--screenshot={pp.as_posix()}', f'file://{sp.as_posix()}'])
+                f'--screenshot={pp.resolve().as_posix()}', sp.resolve().as_uri()])
     if not pp.exists():
         return None, ('NO_PNG', '')
     d = pp.read_bytes()
