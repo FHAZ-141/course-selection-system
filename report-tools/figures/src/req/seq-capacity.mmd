@@ -1,0 +1,33 @@
+%% 图10 容量仲裁与候补补位交互时序（5.6 / FR-04）
+sequenceDiagram
+autonumber
+actor S as 学生
+participant B as 选课服务
+participant K as 容量仲裁
+participant W as 候补队列
+participant D as 选课记录
+
+S->>B: 提交选课
+B->>K: 申请占用教学班名额
+alt 余量充足
+    K-->>B: 原子占用成功
+    B->>D: 记录为已选
+    B-->>S: 选课成功
+else 已满员
+    K-->>B: 名额已满
+    B->>W: 按加入时间入队
+    W-->>B: 返回候补位次
+    B-->>S: 已进入候补并展示位次
+end
+
+Note over S,D: 退课触发补位
+S->>B: 提交退课
+B->>K: 释放名额
+K->>W: 取队首候补
+W-->>K: 队首学生与课表
+alt 课表无冲突
+    K->>D: 队首转为已选（补位原子完成）
+    K-->>S: 站内通知补位成功
+else 课表冲突
+    K->>W: 跳过并取下一顺位
+end

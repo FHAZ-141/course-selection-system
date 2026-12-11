@@ -1,0 +1,26 @@
+%% 图9 选课事务交互时序（5.3 / FR-02）
+sequenceDiagram
+autonumber
+actor S as 学生
+participant C as 课程详情页
+participant B as 选课服务
+participant R as 规则校验
+participant D as 选课记录
+
+S->>C: 选择教学班并提交选课
+C->>B: 提交选课请求
+B->>R: 校验窗口、停开、重复、冲突、余量
+alt 校验通过且有余额
+    R-->>B: 允许占用名额
+    B->>D: 写入选课记录（已选）
+    D-->>B: 记录号与结果
+    B-->>C: 选课成功回执
+else 名额已满
+    R-->>B: 名额不足
+    B->>D: 写入候补记录（候补）
+    B-->>C: 已加入候补并返回位次
+else 校验不通过
+    R-->>B: 拒绝原因
+    B-->>C: 拒绝回执与原因
+end
+C-->>S: 展示结果与“我的选课”

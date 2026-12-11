@@ -6,14 +6,14 @@ stateDiagram-v2
     待处理_pending --> 候补_waiting: [窗口开放 & 无时间冲突 & 名额已满]
     待处理_pending --> 已拒绝_rejected: [窗口未开放 / 时间冲突 / 已选同一门 / 课程已停开]
 
-    已选_enrolled --> 已退课_dropped: 学生退课（触发候补补位）
+    已选_enrolled --> 已退选_dropped: 学生退课（触发候补补位）
     候补_waiting --> 已选_enrolled: FIFO 补位成功
-    候补_waiting --> 已退课_dropped: 学生撤销候补（释放候补位，不释放名额）
+    候补_waiting --> 已退选_dropped: 学生撤销候补（释放候补位，不释放名额）
 
-    已退课_dropped --> [*]
+    已退选_dropped --> [*]
     已拒绝_rejected --> [*]
 
-    note right of 已退课_dropped
+    note right of 已退选_dropped
         终态：记录保留，不可再修改；
         退课释放名额并触发候补补位。
     end note
