@@ -1,20 +1,14 @@
-%% 图8 登录与角色鉴权交互时序（5.2 / FR-00）
+%% 图8 登录与角色鉴权交互时序（5.2 / FR-00，黑盒：仅参与者与系统）
 sequenceDiagram
 autonumber
 actor U as 用户
-participant P as 登录页
-participant S as 系统
-participant A as 账号数据
+participant S as 选课系统
 
-U->>P: 输入学号/工号与口令
-P->>S: 提交登录请求
-S->>A: 校验账号、口令与角色
-A-->>S: 校验结果与角色
+U->>S: 输入学号/工号与口令
 alt 校验通过
-    S->>S: 建立会话，按角色确定默认工作台
-    S-->>P: 进入对应工作台
+    S-->>U: 进入对应角色工作台
 else 校验失败
-    S-->>P: 统一提示“学号/工号或口令不正确”
+    S-->>U: 提示“学号/工号或口令不正确”
 end
 U->>S: 退出
-S->>S: 销毁会话
+S-->>U: 返回登录页
