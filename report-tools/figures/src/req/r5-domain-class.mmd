@@ -1,101 +1,74 @@
-%% ============================================================
-%%  选课系统 · UML 2.5 领域概念模型类图
-%%  对应：D1 §2.4 核心业务实体分析（图3）
-%%  规范：完整三栏结构（类名、属性与类型、业务领域操作/方法）
-%% ============================================================
-
+%% 需求报告 图3 领域模型类图：只保留业务概念与规则边界，不写实现字段
 classDiagram
-    direction TB
+direction LR
 
-    class Student {
-        +studentId: String
-        +name: String
-        +department: String
-        +grade: Integer
-        +hasSelected(courseId: String): Boolean
-        +enroll(course: Course): EnrollResult
-        +drop(course: Course): Boolean
-        +getMySchedule(): List~ClassTime~
-    }
+class 学生 {
+  +学号
+  +姓名
+  +年级
+  +院系
+  +账号状态
+}
+class 教师 {
+  +工号
+  +姓名
+  +院系
+  +账号状态
+}
+class 教务管理员 {
+  +管理员编号
+  +姓名
+  +账号状态
+}
+class 教学班 {
+  +课程代码
+  +课程名称
+  +学分
+  +开课学院
+  +计划容量
+  +已选人数
+  +开课状态
+}
+class 排课时间 {
+  +星期
+  +起始节次
+  +结束节次
+  +起始周
+  +结束周
+  +单双周
+}
+class 选课记录 {
+  +记录号
+  +状态
+  +提交时间
+  +结果原因
+  +操作人
+  +操作时间
+}
+class 候补位 {
+  +位次
+  +加入时间
+}
+class 选课窗口 {
+  +开放时间
+  +截止时间
+}
+class 公告 {
+  +标题
+  +正文
+  +发布时间
+  +有效期
+  +置顶
+}
 
-    class Teacher {
-        +teacherId: String
-        +name: String
-        +title: String
-        +department: String
-        +getTeachingCourses(): List~Course~
-        +checkConflict(): List~ConflictPair~
-        +getRoster(cid: String): List~Student~
-    }
+学生 "1" --> "0..*" 选课记录 : 提交
+教学班 "1" --> "0..*" 选课记录 : 被选
+教学班 "1" --> "1..*" 排课时间 : 排定
+教师 "1" --> "0..*" 教学班 : 主讲
+教务管理员 "1" --> "0..*" 教学班 : 维护
+教务管理员 "1" --> "0..*" 选课窗口 : 配置
+教务管理员 "1" --> "0..*" 公告 : 发布
+选课记录 "1" --> "0..1" 候补位 : 候补时占用
+选课窗口 "1" ..> "0..*" 教学班 : 约束可选范围
 
-    class Course {
-        +courseId: String
-        +courseCode: String
-        +courseName: String
-        +credits: Float
-        +capacity: Integer
-        +enrolledCount: Integer
-        +waitingCount: Integer
-        +status: CourseStatus
-        +teacherId: String
-        +isFull(): Boolean
-        +isOpen(): Boolean
-        +hasRemainingQuota(): Boolean
-        +incrementEnrolled(): Boolean
-        +decrementEnrolled(): Boolean
-        +getClassTimes(): List~ClassTime~
-    }
-
-    class ClassTime {
-        +timeId: String
-        +courseId: String
-        +dayOfWeek: Integer
-        +startPeriod: Integer
-        +endPeriod: Integer
-        +startWeek: Integer
-        +endWeek: Integer
-        +weekType: WeekType
-        +conflictsWith(other: ClassTime): Boolean
-        +hasTimeOverlap(d: Integer, s: Integer, e: Integer): Boolean
-        +hasWeekOverlap(sw: Integer, ew: Integer, wt: WeekType): Boolean
-    }
-
-    class Enrollment {
-        +enrollmentId: String
-        +studentId: String
-        +courseId: String
-        +status: EnrollStatus
-        +createdAt: DateTime
-        +waitlistPosition: Integer
-        +waitlistJoinedAt: DateTime
-        +promoteToEnrolled(): Boolean
-        +cancel(): Boolean
-        +markAsDropped(): Void
-    }
-
-    class EnrollmentWindow {
-        +windowId: String
-        +semesterId: String
-        +startTime: DateTime
-        +endTime: DateTime
-        +status: WindowStatus
-        +isOpen(now: DateTime): Boolean
-        +openWindow(): Void
-        +closeWindow(): Void
-    }
-
-    class Announcement {
-        +announcementId: String
-        +title: String
-        +content: String
-        +publishTime: DateTime
-        +isPinned: Boolean
-        +publish(): Void
-        +togglePin(): Void
-    }
-
-    Student "1" -- "0..*" Enrollment : 参与选课
-    Course "1" -- "0..*" Enrollment : 归属
-    Teacher "1" -- "0..*" Course : 讲授指导
-    Course "1" -- "1..*" ClassTime : 包含时间片
-    EnrollmentWindow "1" -- "0..*" Course : 约束选课批次
+note for 选课记录 "R1 窗口：仅开放期可提交\nR2 容量：已选人数不超过计划容量\nR3 冲突：星期/节次/教学周三重判定\nR4 候补：先进先出，补位前核验时间冲突\nR5 权限：教师仅见本人课程\nR6 统计：余量与候补深度可查\n注：学生学号即登录账号；CAS/MIS 本期以预置底表模拟"
