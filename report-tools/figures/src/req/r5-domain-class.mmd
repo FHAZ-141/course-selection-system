@@ -12,9 +12,7 @@ classDiagram
         +name: String
         +department: String
         +grade: Integer
-        +creditLimit: Float
         +hasSelected(courseId: String): Boolean
-        +isCreditExceeded(credits: Float): Boolean
         +enroll(course: Course): EnrollResult
         +drop(course: Course): Boolean
         +getMySchedule(): List~ClassTime~

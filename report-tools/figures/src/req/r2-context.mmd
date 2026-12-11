@@ -1,23 +1,18 @@
-%% ============================================================
-%%  选课系统 · 业务级系统上下文图（C4 Context 业务视角）
-%%  对应：D1 §2.1 角色定义与系统边界
-%%  说明：界定高校选课系统与外部使用者及校园外围支撑系统的业务关系
-%% ============================================================
-
+%% 图1 系统上下文图（需求版，外部系统标注为规划对接、本期不直连）
 flowchart TB
     subgraph P1["核心涉众 (Stakeholders)"]
         direction LR
-        STU["在校本科生 (Student)<br/>查询·选课·退课·查课表·候补"]
+        STU["在校本科生 (Student)<br/>查询·选课·退课·查看课表·候补"]
         TEA["授课教师 (Teacher)<br/>查教学班名单·查授课时间冲突"]
-        ADM["教务管理人员 (Administrator)<br/>统筹开课·配置窗口·容量监控·发公告"]
+        ADM["教务管理人员 (Administrator)<br/>维护课程与排课·配置窗口·容量监控·发公告·代办"]
     end
 
     SYS["高校选课系统 (Course Selection System)<br/>【核心业务边界】<br/>多维冲突仲裁 · 原子容量控制 · FIFO候补补位 · 窗口批次管控"]
 
-    subgraph P2["校园支撑环境与外围系统"]
+    subgraph P2["规划对接的校园外部系统（本期不直连，以预置底表模拟）"]
         direction LR
-        CAS["校园统一身份认证系统 (CAS / SSO)<br/>提供统一身份凭证与初始鉴权"]
-        MIS["教务学籍与排课系统 (Academic MIS)<br/>提供基础学籍档案与学期排课底表"]
+        CAS["校园统一身份认证 (CAS / SSO)<br/>规划：统一身份凭证"]
+        MIS["教务学籍与排课系统 (Academic MIS)<br/>规划：学籍档案与开课底表"]
     end
 
     STU -- "选课/退课/查询指令" --> SYS
@@ -28,8 +23,8 @@ flowchart TB
     SYS -- "学生名单与排课冲突预警" --> TEA
     SYS -- "选课进度与容量统计视图" --> ADM
 
-    SYS -. "用户凭证校验" .-> CAS
-    SYS -. "同步学籍与开课底表" .-> MIS
+    SYS -. "规划对接：身份凭证同步" .-> CAS
+    SYS -. "规划对接：学籍与开课底表同步" .-> MIS
 
     classDef actor fill:#e8f1e4,stroke:#5a8a4a,stroke-width:1.5px,color:#1f2937
     classDef sys fill:#eef3fb,stroke:#4a6fa5,stroke-width:2.5px,color:#1f2937
